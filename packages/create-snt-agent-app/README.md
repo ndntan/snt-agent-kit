@@ -257,7 +257,7 @@ Two paths, use whichever fits:
   with `@scheduler.task(...)` for jobs that run inside the Flask process.
   The template ships a `heartbeat` job as a working example.
 - **Scheduled actions** — declare the action under `scheduledActions:` in
-  `sensolus-app.yaml` (its `path`, a `cadence` such as `daily`, and the
+  `sensolus-app.yaml` (its `path`, a `cadence` such as `daily` or `every_4_hours`, and the
   `role` of the key it needs, `read` or `write`) and implement it as that
   `POST` endpoint. When an organisation adds the app, the platform creates a
   schedule for each action at a quiet hour in the organisation's timezone,

@@ -41,3 +41,9 @@ timeout = 600
 # Access log to stdout: the container collects it, and locally it is the
 # request log the Flask dev server used to print.
 accesslog = '-'
+
+# No control socket. gunicorn opens one for `gunicornc` by default, at
+# $HOME/.gunicorn/gunicorn.ctl. The app does not use it, and the container's
+# non-root user has no home directory, so it would log "Control server error:
+# Permission denied" at every boot.
+control_socket_disable = True

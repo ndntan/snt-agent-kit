@@ -20,13 +20,13 @@ flask==3.1.3
 flask-apscheduler==1.13.1
 flask-socketio==5.6.1
 flask-sqlalchemy==3.1.1
-SQLAlchemy==2.0.54
+SQLAlchemy==2.0.59
 flask-migrate==4.1.0
 requests==2.34.2
 python-dotenv==1.2.2
 psycopg2-binary==2.9.12
 pyyaml==6.0.3
-gunicorn==23.0.0
+gunicorn==27.0.1
 
 # Flask-SocketIO serves WebSocket through this; without it the transport quietly
 # falls back to long polling. It arrives transitively, but the fallback is silent

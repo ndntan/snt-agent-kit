@@ -48,6 +48,8 @@ scheduledActions:
     method: POST
     description: Counts the organisation's devices and how many reported in the last 24 hours
     cadence: daily         # the platform picks the moment, at night in the organisation's timezone
+                           # (also: weekly, monthly, once, hourly, every_10_minutes, and
+                           # every_2_hours ... every_12_hours at the hours N divides, local time)
     timeoutSeconds: 120    # the platform waits this long for the answer: answer when the job is done, 409 if one is still running
     role: read             # sending email (POST /email/send) needs write
 

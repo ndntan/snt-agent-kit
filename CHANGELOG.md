@@ -1,14 +1,39 @@
 # Changelog
 
-## Unreleased
+## 0.13.2
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.9
+
+- Template: `SQLAlchemy` 2.0.59 (was 2.0.54), past a known vulnerability. Apps made from an older template need the same pin.
+
+## 0.13.1
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.8
+
+- **Template dependencies past known vulnerabilities.** Apps made from an older template need the same pins.
+  - `gunicorn` 27.0.1 (was 23.0.0): HTTP request smuggling fixes. Since 27.0 gunicorn answers 400 to a request whose `Transfer-Encoding` does not end with `chunked`. It no longer depends on `packaging`, so `requirements.txt` drops it.
+  - `backend/gunicorn.conf.py` sets `control_socket_disable = True`. Since 25.1 gunicorn opens a control socket under `$HOME`; the image's user has no home directory, so without it every boot logs "Control server error: Permission denied".
+  - `vite` 7.3.8 and `react-router-dom` 7.18.7, which brings `set-cookie-parser` 2.7.3.
+  - The root entry of `frontend/package-lock.json` lists the same exact versions as `package.json`.
+
+## 0.13.0
 
 ### `@sensolus/snt-agent-kit`
 
 - **`fitFrameToContent()`**: keeps the frame of an asset tab declared `height: content` as tall as the page, so the platform's asset page scrolls instead of the frame (as its Status tab). It reports the height of `<body>` through the bridge (`resize`) whenever it changes; nothing outside the platform, and it stops by itself in a frame that doesn't take the height. README: "Asset tab height".
 
-### `@sensolus/create-snt-agent-app`
+### `@sensolus/create-snt-agent-app` 0.8.7
 
 - `sensolus-app.yaml` and `CLAUDE.md` describe the new `assetTabs[].height` (`fill`, the default, or `content`).
+- **Cadences every_2_hours to every_12_hours.** The README and the comment on `cadence` in `sensolus-app.yaml` mention them: a scheduled action can run every 2, 3, 4, 6, 8 or 12 hours, at the hours of the day the number divides, in the organisation's timezone. They need an Agent Manager and a platform that know them.
 
 ## 0.12.1
 
