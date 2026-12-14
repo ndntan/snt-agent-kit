@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.3
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.10
+
+- New apps start on kit 0.13.2, with its integrity hash in the template's lockfile. The template already describes `assetTabs[].height: content`, which needs `fitFrameToContent()` (kit 0.13.0).
+
 ## 0.13.2
 
 ### `@sensolus/snt-agent-kit`
