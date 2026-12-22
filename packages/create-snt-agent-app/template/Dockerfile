@@ -1,5 +1,6 @@
-# Build stage - build the React frontend
-FROM node:20-slim AS builder
+# Build stage - build the React frontend. On the build machine's own CPU: the built files are the
+# same for every CPU, so an image made for two CPUs (linux/amd64 and linux/arm64) builds them once.
+FROM --platform=$BUILDPLATFORM node:20-slim AS builder
 
 WORKDIR /app/frontend
 

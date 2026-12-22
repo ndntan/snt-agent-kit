@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.5
+
+### `@sensolus/snt-agent-kit`
+
+- Version bump only (publish parity).
+
+### `@sensolus/create-snt-agent-app` 0.8.12
+
+- The template's frontend stage builds on the build machine's own CPU (`FROM --platform=$BUILDPLATFORM node:20-slim AS builder`). The platform builds every app for linux/amd64 and linux/arm64. The built files are the same for both, so the frontend builds once, instead of a second time under emulation. Apps made from an older template keep working; with the same line they build faster.
+
 ## 0.13.4
 
 ### `@sensolus/snt-agent-kit`

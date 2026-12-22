@@ -369,7 +369,9 @@ Flask host.
 Multi-stage Dockerfile:
 
 1. `node:20-slim` — installs from `frontend/package.json` and runs `npm run
-   build` → `frontend/dist/`.
+   build` → `frontend/dist/`. It runs on the build machine's own CPU
+   (`--platform=$BUILDPLATFORM`): the built files are the same for every CPU,
+   so an image made for two CPUs builds the frontend once.
 2. `python:3.12-slim` — installs `backend/requirements.txt`, copies
    `backend/`, the built `frontend/dist/`, and `sensolus-app.yaml` (served at
    `/.well-known/sensolus-app`), runs as non-root user, launches
