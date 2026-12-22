@@ -105,6 +105,27 @@ organisation type. It is generated, gitignored, and never edited by hand.
   no way to, the key may be read-only: ask for a key with the role the app needs and
   refresh the file, rather than concluding that the platform cannot do it.
 
+### Calling the Sensolus API
+
+Every call to the platform goes through `backend/sensolus_client_api.py`, never through
+`requests` directly:
+
+- for a page, as the signed-in user: `make_sensolus_request(endpoint, ...)`, which adds the
+  user's credentials;
+- in a scheduled action or background job, with its own key:
+  `call_sensolus('GET', '/organisations', params={'apiKey': api_key})`.
+
+The platform refuses a login or API key that sends too many calls within 5 minutes. Both
+functions therefore spread the app's calls: at most 25 a second over all threads. Do not
+raise that number, and keep the one gunicorn worker: the calls are spread per process.
+
+- Ask for many things in one call: `/devices/byFilter` returns up to 5,000 devices. One call
+  per device is slow, and it is what reaches the limit.
+- 429: the limit was passed. It counts every call of that login or key, also those of other
+  apps and scripts. A job waits the seconds in `Retry-After` and sends the same call again: a
+  quick retry is refused too, and skipping the call leaves a gap in the data. A page shows the
+  error; it never waits that long.
+
 ### Sending email
 
 The platform sends email for the app, from the Sensolus address: `POST /email/send` under
@@ -112,7 +133,7 @@ The platform sends email for the app, from the Sensolus address: `POST /email/se
 an HTML `body`, at most one `file` of up to 10 MB).
 
 ```python
-requests.post(f"{SENSOLUS_BASE_URL}/email/send", params={'apiKey': api_key}, timeout=30,
+call_sensolus('POST', '/email/send', params={'apiKey': api_key},
               files={'to': (None, to), 'subject': (None, subject), 'body': (None, html)})
 ```
 

@@ -125,7 +125,7 @@ my-app/
 │   ├── gunicorn.conf.py      # how the app is served — dev and container alike
 │   ├── requirements.in       # direct deps — the file you edit
 │   ├── requirements.txt      # generated: every package pinned, transitive included
-│   ├── sensolus_client_api.py# outbound Sensolus REST client (cookie or apiKey)
+│   ├── sensolus_client_api.py# every call to the Sensolus API, spread to stay under its limit
 │   ├── models.py             # SQLAlchemy models
 │   ├── db_config.py          # PostgreSQL connection from env
 │   ├── extensions.py         # shared SQLAlchemy instance
@@ -293,6 +293,32 @@ it counts the organisation's devices and how many reported in the last 24
 hours, and returns the summary. Test it from the Agent Manager's Descriptor
 tab.
 
+## Calling the Sensolus API
+
+Every call to the platform goes through `backend/sensolus_client_api.py`:
+
+| For | Use |
+|---|---|
+| A page, as the signed-in user | `make_sensolus_request('/loginInfo')`: it adds the user's credentials |
+| A scheduled action or background job | `call_sensolus('GET', '/organisations', params={'apiKey': api_key})` |
+
+The platform refuses a login or API key that sends too many calls within 5
+minutes. Both functions therefore spread the app's calls: at most 25 a second
+over all threads, and up to 50 at once after a quiet moment, so pages stay
+fast. Do not call the platform with `requests` directly, and keep the one
+gunicorn worker: the calls are spread per process.
+
+- **Ask for many things in one call.** `/devices/byFilter` returns up to 5,000
+  devices. One call per device is slow, and it is what reaches the limit.
+- **429: wait.** The limit counts every call of that login or key, also those
+  of other apps and scripts. A job waits the seconds in the `Retry-After`
+  header and sends the same call again: a quick retry is refused too, and
+  skipping the call leaves a gap in the data. A page shows the error instead.
+
+**An app made from an older template** gets this by copying
+`backend/sensolus_client_api.py` from a new app and replacing its own
+`requests` calls to the platform with `call_sensolus()`.
+
 ## Sending email
 
 The app sends email through the platform, from the Sensolus address, so it
@@ -300,15 +326,14 @@ needs no mail server of its own: `POST /email/send` under
 `SENSOLUS_BASE_URL`, as multipart form data.
 
 ```python
-response = requests.post(
-    f"{SENSOLUS_BASE_URL}/email/send",
+response = call_sensolus(
+    'POST', '/email/send',
     params={'apiKey': api_key},           # e.g. the X-Sensolus-Auth key of a scheduled action
     files={                               # multipart form fields; (None, value) = no file
         'to': (None, 'ops@example.com'),  # comma-separated; 'cc' and 'bcc' work the same
         'subject': (None, 'Daily summary'),
         'body': (None, '<p>12 of 14 trackers reported in the last 24 hours.</p>'),  # HTML
     },
-    timeout=30,
 )
 ```
 

@@ -16,6 +16,7 @@ from extensions import db
 from sensolus_client_api import (
     SENSOLUS_BASE_URL,
     SENSOLUS_COOKIE_NAME,
+    call_sensolus,
     make_sensolus_request,
 )
 
@@ -214,11 +215,7 @@ def set_api_key():
         return jsonify({"error": "API key is required"}), 400
 
     try:
-        response = requests.get(
-            f"{SENSOLUS_BASE_URL}/loginInfo",
-            params={'apiKey': api_key},
-            timeout=10,
-        )
+        response = call_sensolus('GET', '/loginInfo', params={'apiKey': api_key}, timeout=10)
     except requests.exceptions.RequestException as e:
         logger.error(f"API key validation request failed: {e}")
         return jsonify({"error": f"Validation failed: {e}"}), 502
@@ -544,8 +541,9 @@ def _fetch_all_devices(api_key, fields):
     """
     devices = []
     while True:
-        response = requests.post(
-            f"{SENSOLUS_BASE_URL}/devices/byFilter",
+        response = call_sensolus(
+            'POST',
+            '/devices/byFilter',
             params={
                 'apiKey': api_key,
                 'fields': fields,

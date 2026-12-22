@@ -4,10 +4,15 @@ Wraps authenticated requests to the Sensolus API for the Flask backend.
 Endpoint inputs are validated so they cannot escape the configured base URL
 (no absolute URLs, protocol-relative URLs, path traversal, or query/fragment
 injection). Cross-host redirects are also disabled.
+
+Every call of the app to the platform goes through this file, so that all of them
+together stay under the platform's call limit (see call_sensolus).
 """
 import logging
 import os
 import re
+import threading
+import time
 
 import requests
 from flask import request, session
@@ -24,6 +29,26 @@ SENSOLUS_COOKIE_NAME = os.environ.get("SENSOLUS_COOKIE_NAME", "prod-sensolus-tok
 _ALLOWED_ENDPOINT_RE = re.compile(r'^/[A-Za-z0-9/_\-.]*$')
 
 _EXPECTED_HOST = urlparse(SENSOLUS_BASE_URL).hostname
+
+# The platform refuses a login or API key that sends too many calls within 5 minutes
+# (429). At this speed the app stays well under that limit.
+CALLS_PER_SECOND = 25
+BURST = 50  # calls that may go out at once after a quiet moment, so pages stay fast
+
+_turn_lock = threading.Lock()
+_next_turn = 0.0
+
+
+def _wait_for_turn():
+    """Hold a call back while the app's threads together go faster than CALLS_PER_SECOND."""
+    global _next_turn
+    with _turn_lock:
+        now = time.monotonic()
+        # Turns nobody took stay available, up to BURST of them.
+        _next_turn = max(_next_turn, now - BURST / CALLS_PER_SECOND) + 1 / CALLS_PER_SECOND
+        wait = _next_turn - now
+    if wait > 0:
+        time.sleep(wait)
 
 
 def _sanitize_endpoint(endpoint):
@@ -44,6 +69,31 @@ def _sanitize_endpoint(endpoint):
     if not _ALLOWED_ENDPOINT_RE.match(endpoint):
         raise ValueError(f"endpoint contains invalid characters: {endpoint!r}")
     return endpoint
+
+
+def call_sensolus(method, endpoint, **kwargs):
+    """
+    Send one call to the Sensolus API. Every call of the app goes through here: this is
+    where they are spread to stay under the platform's call limit.
+
+    For a signed-in user, use make_sensolus_request(): it adds the user's credentials.
+    A scheduled action or background job calls this one, with its own key:
+
+        call_sensolus('GET', '/organisations', params={'apiKey': api_key})
+
+    Args:
+        method: HTTP method
+        endpoint: API endpoint relative to SENSOLUS_BASE_URL, validated like in
+            make_sensolus_request (ValueError if unsafe)
+        kwargs: as for requests.request. The timeout is 30 seconds unless given, and
+            redirects are not followed.
+
+    Returns:
+        requests.Response
+    """
+    url = f"{SENSOLUS_BASE_URL}{_sanitize_endpoint(endpoint)}"
+    _wait_for_turn()
+    return requests.request(method, url, **{'timeout': 30, 'allow_redirects': False, **kwargs})
 
 
 def get_auth_headers_and_params():
@@ -143,22 +193,9 @@ def make_sensolus_request(endpoint, extra_params=None, method='GET', json_body=N
     try:
         if method == 'POST':
             headers['Content-Type'] = 'application/json'
-            response = requests.post(
-                url,
-                params=params,
-                headers=headers,
-                json=json_body,
-                timeout=30,
-                allow_redirects=False,
-            )
+            response = call_sensolus('POST', endpoint, params=params, headers=headers, json=json_body)
         else:
-            response = requests.get(
-                url,
-                params=params,
-                headers=headers,
-                timeout=30,
-                allow_redirects=False,
-            )
+            response = call_sensolus('GET', endpoint, params=params, headers=headers)
 
         logger.info(f"API Response: {response.status_code} from {endpoint}")
 

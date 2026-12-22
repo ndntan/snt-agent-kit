@@ -27,7 +27,9 @@ chdir = os.path.dirname(os.path.abspath(__file__))
 bind = '0.0.0.0:5000'
 
 # APScheduler runs in-process and the bootstrap in app.py applies migrations at
-# import time. A second worker would duplicate both — run exactly one.
+# import time. A second worker would duplicate both, and double the speed of the
+# app's calls to the platform (sensolus_client_api.py spreads them per process) —
+# run exactly one.
 workers = 1
 
 # Concurrency comes from threads instead, matching Flask-SocketIO's
